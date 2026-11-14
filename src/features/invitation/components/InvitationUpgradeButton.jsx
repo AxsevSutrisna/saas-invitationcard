@@ -13,10 +13,8 @@ const KIND_BADGE = { BUNDLE: "Bundle", ADDON: "Add-on" };
 
 /**
  * Tombol "Upgrade undangan ini" (pembelian ECERAN per-undangan).
- * Membuka pemilih paket → checkout Midtrans Snap dengan invitationId →
- * webhook menerbitkan Entitlement(PURCHASE) untuk undangan ini.
- *
- * SDK Snap (window.snap) dimuat sekali di level halaman dashboard.
+ * Membuka pemilih paket → halaman checkout Core API (custom) dengan invitationId
+ * → webhook menerbitkan Entitlement(PURCHASE) untuk undangan ini.
  *
  * @param {{ invitationId: string, invitationTitle?: string, packages: Array }} props
  */

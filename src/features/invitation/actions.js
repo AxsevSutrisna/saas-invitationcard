@@ -11,7 +11,6 @@ import {
 } from "@/features/invitation/repository";
 import { db } from "@/lib/db";
 import { deleteObjectsByUrls } from "@/lib/r2";
-import { incrementSubscriptionQuota } from "@/features/subscription/repository";
 import {
   getGrantableFeaturesForUser,
   getFeaturesForInvitation,
@@ -98,8 +97,10 @@ export async function createInvitationAction(payload) {
       return { success: false, error: premiumError };
     }
 
-    // Penegakan kuota pembuatan undangan (MAX_INVITATIONS).
-    const quota = await checkInvitationQuota(user.id, grantableFeatures);
+    // Penegakan kuota pembuatan undangan (MAX_INVITATIONS). Dengan langganan
+    // aktif → per-periode (sejak subscription.startDate); tanpa langganan →
+    // total akun.
+    const quota = await checkInvitationQuota(user.id, grantableFeatures, subscription);
     if (!quota.allowed) {
       const limitLabel = quota.limit === Infinity ? "∞" : quota.limit;
       return {
@@ -118,8 +119,9 @@ export async function createInvitationAction(payload) {
     const newInvitation = await createInvitation(user.id, validatedData);
 
     // Bila dibuat di bawah langganan aktif: ikat hak akses ke undangan ini
-    // (entitlement per-undangan) & catat pemakaian kuota. Best-effort — kegagalan
-    // di sini tidak membatalkan undangan yang sudah tersimpan.
+    // (entitlement per-undangan). Best-effort — kegagalan di sini tidak
+    // membatalkan undangan yang sudah tersimpan. (Kuota per-periode dihitung
+    // dari jumlah undangan, bukan counter, jadi tak ada yang perlu di-increment.)
     if (subscription) {
       try {
         await mintEntitlementFromSubscription({
@@ -128,9 +130,8 @@ export async function createInvitationAction(payload) {
           subscription,
           featuresSnapshot: grantableFeatures,
         });
-        await incrementSubscriptionQuota(subscription.id);
       } catch (e) {
-        console.error("Gagal mencatat entitlement/kuota untuk undangan baru:", e);
+        console.error("Gagal menerbitkan entitlement untuk undangan baru:", e);
       }
     }
 

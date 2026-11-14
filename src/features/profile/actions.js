@@ -18,7 +18,7 @@ export async function updateProfileAction(payload) {
     if (!parsed.success) {
       return {
         success: false,
-        error: parsed.error.errors?.[0]?.message || "Data profil tidak valid.",
+        error: parsed.error.issues?.[0]?.message || "Data profil tidak valid.",
       };
     }
 
@@ -48,7 +48,7 @@ export async function changePasswordAction(payload) {
     if (!parsed.success) {
       return {
         success: false,
-        error: parsed.error.errors?.[0]?.message || "Data kata sandi tidak valid.",
+        error: parsed.error.issues?.[0]?.message || "Data kata sandi tidak valid.",
       };
     }
 

@@ -301,7 +301,7 @@ Dipanggil langsung dari komponen (dengan guard otorisasi di server).
 | Layanan | Dipakai untuk | File kunci |
 |---|---|---|
 | **Neon (PostgreSQL)** | Database utama | `src/lib/db.js`, `prisma.config.ts` |
-| **Midtrans Snap** | Pembayaran + webhook | `src/features/payment/services/midtrans.js`, `src/app/api/v1/payments/webhook/route.js` |
+| **Midtrans (Core API)** | Pembayaran + webhook | `src/features/payment/services/midtrans.js`, `src/app/api/v1/payments/webhook/route.js` |
 | **Cloudflare R2** | Penyimpanan media (foto, musik) | `src/lib/r2.js` |
 | **Resend** | Email reset password | `src/lib/email.js` |
 
@@ -314,8 +314,7 @@ Dipanggil langsung dari komponen (dengan guard otorisasi di server).
 | `DATABASE_URL` | ✅ | Koneksi PostgreSQL (Neon) |
 | `AUTH_SECRET` | ✅ | Secret Auth.js (enkripsi sesi/JWT) |
 | `NEXT_PUBLIC_APP_URL` | ✅ | Base URL aplikasi (metadata, redirect, email) |
-| `MIDTRANS_SERVER_KEY` | ✅ | Server key Midtrans (signature & Get Status) |
-| `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | ✅ | Client key Snap (frontend) |
+| `MIDTRANS_SERVER_KEY` | ✅ | Server key Midtrans (charge, Get Status, verifikasi signature) |
 | `MIDTRANS_IS_PRODUCTION` | ✅ | `"true"` = produksi, selain itu sandbox |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_DOMAIN` | ✅ | Kredensial & domain publik Cloudflare R2 |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | ✅ | Pengiriman email (Resend) |
@@ -333,16 +332,18 @@ npm install
 
 # 2. Siapkan .env (lihat §12)
 
-# 3. Sinkron skema + generate client + seed data awal
-npx prisma db push
-npx prisma generate      # WAJIB setelah db push (output client kustom)
-npx prisma db seed
+# 3. Provision DB: sinkron skema + generate client + seed data awal
+npm run db:provision     # = prisma db push && prisma generate && prisma db seed
 
 # 4. Jalankan dev server
 npm run dev              # http://localhost:3000
 ```
 
-Script npm: `dev`, `build`, `start`, `lint`.
+Script npm: `dev`, `build`, `start`, `lint`, dan provisioning DB
+`db:push` / `db:generate` / `db:seed` / `db:provision`.
+
+> **Deploy produksi & provisioning DB** (model `db push` tanpa `prisma migrate` —
+> jangan `migrate deploy`): lihat [`docs/deployment.md`](docs/deployment.md).
 
 > Catatan repo (lihat `AGENTS.md`): proses `npm run build` dan `npm run dev`
 > dijalankan **manual oleh pengguna**, tidak otomatis.

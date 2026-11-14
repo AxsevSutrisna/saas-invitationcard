@@ -12,7 +12,7 @@ import { Alert } from "@/components/ui/Alert";
 const clientRsvpSchema = z.object({
   name: z.string().min(2, "Nama minimal 2 karakter").max(50, "Nama maksimal 50 karakter"),
   attendance: z.enum(["YES", "NO", "MAYBE"], {
-    errorMap: () => ({ message: "Silakan pilih salah satu konfirmasi kehadiran" }),
+    error: "Silakan pilih salah satu konfirmasi kehadiran",
   }),
   pax: z.preprocess(
     (val) => parseInt(val, 10),

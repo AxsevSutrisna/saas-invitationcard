@@ -18,9 +18,9 @@ const packageFeatureInclude = {
 };
 
 /** Ambil paket beserta relasi fitur (untuk membangun peta/snapshot fitur). */
-export async function findPackageWithFeatures(packageId) {
+export async function findPackageWithFeatures(packageId, client = db) {
   if (!packageId) return null;
-  return db.package.findUnique({
+  return client.package.findUnique({
     where: { id: packageId },
     include: packageFeatureInclude,
   });
@@ -57,8 +57,8 @@ export async function findActiveEntitlementsByInvitationId(invitationId) {
 }
 
 /** Buat satu baris entitlement baru. */
-export async function createEntitlement(data) {
-  return db.entitlement.create({ data });
+export async function createEntitlement(data, client = db) {
+  return client.entitlement.create({ data });
 }
 
 /**
@@ -79,9 +79,9 @@ export async function revokeEntitlementsByInvitationId(invitationId) {
  * Dipakai saat pembelian eceran di-refund. Aman/no-op bila tidak ada yang cocok.
  * @returns {Promise<number>} jumlah entitlement yang dicabut
  */
-export async function revokeEntitlementsByTransactionId(transactionId) {
+export async function revokeEntitlementsByTransactionId(transactionId, client = db) {
   if (!transactionId) return 0;
-  const result = await db.entitlement.updateMany({
+  const result = await client.entitlement.updateMany({
     where: { transactionId, status: "ACTIVE" },
     data: { status: "REVOKED" },
   });

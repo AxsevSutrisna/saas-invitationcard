@@ -99,15 +99,28 @@ export async function getGrantableFeaturesForUser(userId) {
 }
 
 /**
- * Cek kuota pembuatan undangan untuk user.
- * Menghitung undangan yang sudah dimiliki vs MAX_INVITATIONS pada peta fiturnya.
+ * Cek kuota pembuatan undangan untuk user vs MAX_INVITATIONS pada peta fiturnya.
+ *
+ * Semantik kuota:
+ *  - Dengan langganan aktif → PER-PERIODE: hanya undangan yang dibuat pada
+ *    periode berjalan (sejak `subscription.startDate`, yang di-reset setiap
+ *    perpanjangan di `upsertActiveSubscription`). Jadi paket seperti PRO
+ *    "10 undangan/bulan" benar-benar mendapat jatah penuh lagi tiap periode.
+ *  - Tanpa langganan (FREE) → batas TOTAL akun (hitung seluruh undangan).
+ *  - Pada kedua kasus, menghapus undangan membebaskan slot (dihitung dari baris
+ *    yang ada, bukan counter).
+ *
  * @param {string} userId
  * @param {Record<string, any>} featureMap
+ * @param {{ startDate?: Date|string }|null} [subscription] langganan aktif (bila ada)
  * @returns {Promise<{ allowed: boolean, used: number, limit: number }>}
  */
-export async function checkInvitationQuota(userId, featureMap) {
+export async function checkInvitationQuota(userId, featureMap, subscription = null) {
   const limit = getQuota(featureMap, FEATURE_KEYS.MAX_INVITATIONS);
-  const used = await db.invitation.count({ where: { userId } });
+  const since = subscription?.startDate ? new Date(subscription.startDate) : null;
+  const used = await db.invitation.count({
+    where: { userId, ...(since ? { createdAt: { gte: since } } : {}) },
+  });
   return { allowed: used < limit, used, limit };
 }
 
@@ -150,8 +163,8 @@ export async function grantEntitlementFromPackage({
   source = "ADMIN",
   durationDays,
   transactionId,
-}) {
-  const pkg = await findPackageWithFeatures(packageId);
+}, client) {
+  const pkg = await findPackageWithFeatures(packageId, client);
   if (!pkg) throw new Error("Paket tidak ditemukan.");
 
   const days = durationDays ?? pkg.durationDays ?? 180;
@@ -168,5 +181,5 @@ export async function grantEntitlementFromPackage({
     validUntil,
     featuresSnapshot,
     ...(transactionId ? { transactionId } : {}),
-  });
+  }, client);
 }

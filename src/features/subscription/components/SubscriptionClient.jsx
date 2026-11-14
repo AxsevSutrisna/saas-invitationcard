@@ -44,7 +44,7 @@ function periodText(pkg) {
 
 const KIND_TAG = { ADDON: "Add-on", BUNDLE: "Paket Hemat", RESELLER: "Vendor" };
 
-export function SubscriptionClient({ activeSubscription, packages, transactions }) {
+export function SubscriptionClient({ activeSubscription, packages, transactions, invitationsUsed = 0 }) {
   const router = useRouter();
   const [navigatingId, setNavigatingId] = useState(null);
 
@@ -58,7 +58,9 @@ export function SubscriptionClient({ activeSubscription, packages, transactions 
   const activePackage = activeSubscription?.package;
   const isPremiumActive = Boolean(activeSubscription && activePackage && activePackage.price > 0);
 
-  const quotaUsed = activeSubscription ? activeSubscription.quotaUsed : 0;
+  // Pemakaian kuota periode berjalan (dihitung dari jumlah undangan oleh server),
+  // konsisten dengan penegakan di checkInvitationQuota.
+  const quotaUsed = invitationsUsed;
   const quotaMax = isPremiumActive ? activePackage.maxInvitations : 1;
   const quotaUnlimited = isPremiumActive && (!quotaMax || quotaMax <= 0);
   const quotaPct =
@@ -69,9 +71,9 @@ export function SubscriptionClient({ activeSubscription, packages, transactions 
   // --- Kelompokkan paket per jenis ------------------------------------------
   const resellers = packages.filter((p) => p.saleType === "RESELLER");
   const plans = packages.filter((p) => p.kind === "PLAN" && p.saleType !== "RESELLER");
-  const extras = packages.filter(
-    (p) => (p.kind === "ADDON" || p.kind === "BUNDLE") && p.saleType !== "RESELLER"
-  );
+  // Add-on & bundel sengaja TIDAK dijual di level akun di halaman ini. Keduanya
+  // bersifat per-undangan (dibeli lewat "Upgrade undangan ini" di dashboard);
+  // pembelian level-akun bisa menggusur langganan PLAN aktif. Lihat core-actions.js.
 
   const isCurrent = (pkg) =>
     (isPremiumActive && activePackage.id === pkg.id) ||
@@ -342,28 +344,23 @@ export function SubscriptionClient({ activeSubscription, packages, transactions 
         </section>
       )}
 
-      {/* 3. Add-on & Paket Hemat (ADDON/BUNDLE) */}
-      {extras.length > 0 && (
-        <section aria-labelledby="extras-title">
-          <div className="mb-5">
-            <h2
-              id="extras-title"
-              className="flex items-center gap-2 font-heading text-lg font-bold text-foreground"
-            >
-              <Gift className="h-5 w-5 text-gold-400" aria-hidden="true" />
-              <span>Add-on &amp; Paket Hemat</span>
+      {/* 3. Add-on & Paket Hemat → dibeli PER-UNDANGAN (bukan di level akun),
+          agar pembelian add-on tidak menggusur langganan PLAN aktif. */}
+      <Surface as="section" aria-labelledby="extras-title" className="border-dashed">
+        <div className="flex items-start gap-3">
+          <Gift className="mt-0.5 h-5 w-5 shrink-0 text-gold-400" aria-hidden="true" />
+          <div>
+            <h2 id="extras-title" className="font-heading text-sm font-bold text-foreground">
+              Add-on &amp; Paket Hemat
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Lengkapi paket Anda dengan fitur tambahan atau bundel yang lebih hemat.
+              Add-on (mis. Domain Kustom) dan paket bundel dibeli langsung pada undangan
+              tertentu — bukan pada akun. Buka dashboard, pilih undangan, lalu tekan{" "}
+              <span className="font-medium text-foreground">&quot;Upgrade undangan ini&quot;</span>.
             </p>
           </div>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 items-stretch">
-            {extras.map((pkg) => (
-              <CompactCard key={pkg.id} pkg={pkg} />
-            ))}
-          </div>
-        </section>
-      )}
+        </div>
+      </Surface>
 
       {/* 4. Paket Vendor / Reseller (RESELLER) */}
       {resellers.length > 0 && (

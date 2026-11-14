@@ -10,7 +10,9 @@ export const siteConfig = {
   description:
     "IKARA adalah platform digital modern untuk mengabadikan dan membagikan kisah cinta serta janji pernikahan Anda melalui pengalaman yang indah, personal, dan bermakna.",
   url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-  ogImage: "/og-image.jpg",
+  // Fallback Open Graph (share preview). Pakai aset hero yang ada sampai
+  // tersedia og-image khusus (ideal 1200×630).
+  ogImage: "/ikara-hero-section.webp",
 
   // Informasi kontak
   contact: {

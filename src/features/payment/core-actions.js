@@ -23,7 +23,7 @@ const METHOD_MAP = {
 
 /**
  * Server Action: buat charge Core API + catat transaksi (status PENDING).
- * Validasi mode sama dengan checkout Snap lama (langganan / eceran / reseller).
+ * Validasi mode transaksi: langganan / eceran / reseller.
  *
  * @param {string} packageId
  * @param {{ method: string, invitationId?: string, quantity?: number }} options
@@ -60,6 +60,20 @@ export async function createCustomCheckoutAction(packageId, options = {}) {
 
     // Mode eceran: pastikan undangan milik user ini.
     const effectiveInvitationId = isReseller ? null : invitationId;
+
+    // Guard: Add-on & Bundle bersifat PER-UNDANGAN (menumpuk pada paket satu
+    // undangan). Dilarang dibeli di level akun — tanpa invitationId, alur
+    // pemenuhan akun (upsertActiveSubscription) akan meng-EXPIRED & menggusur
+    // langganan PLAN aktif pelanggan (mis. PRO). Paket PLAN (BASIC/PRO) tetap
+    // boleh level-akun. Lihat reconcile.js & subscription/repository.js.
+    if (!isReseller && (pkg.kind === "ADDON" || pkg.kind === "BUNDLE") && !effectiveInvitationId) {
+      return {
+        success: false,
+        error:
+          'Add-on dan bundel dibeli untuk satu undangan. Buka undangan Anda, lalu pilih "Upgrade undangan ini".',
+      };
+    }
+
     if (effectiveInvitationId) {
       const invitation = await getInvitationOwner(effectiveInvitationId);
       if (!invitation || invitation.userId !== user.id) {

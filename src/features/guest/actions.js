@@ -69,7 +69,7 @@ export async function createGuestAction(payload) {
     console.error("Error createGuestAction:", error);
     return {
       success: false,
-      error: error.errors?.[0]?.message || error.message || "Gagal menambah tamu.",
+      error: error.issues?.[0]?.message || error.message || "Gagal menambah tamu.",
     };
   }
 }
@@ -130,7 +130,7 @@ export async function createGuestsBulkAction(payload) {
     console.error("Error createGuestsBulkAction:", error);
     return {
       success: false,
-      error: error.errors?.[0]?.message || error.message || "Gagal menambah tamu massal.",
+      error: error.issues?.[0]?.message || error.message || "Gagal menambah tamu massal.",
     };
   }
 }
@@ -154,7 +154,7 @@ export async function updateGuestAction(guestId, payload) {
     console.error("Error updateGuestAction:", error);
     return {
       success: false,
-      error: error.errors?.[0]?.message || error.message || "Gagal memperbarui data tamu.",
+      error: error.issues?.[0]?.message || error.message || "Gagal memperbarui data tamu.",
     };
   }
 }

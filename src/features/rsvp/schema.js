@@ -7,7 +7,7 @@ export const rsvpSchema = z.object({
   invitationId: z.string().min(1, "ID Undangan wajib ada"),
   name: z.string().min(2, "Nama Anda minimal 2 karakter").max(50, "Nama maksimal 50 karakter"),
   attendance: z.enum(["YES", "NO", "MAYBE"], {
-    errorMap: () => ({ message: "Silakan pilih konfirmasi kehadiran" }),
+    error: "Silakan pilih konfirmasi kehadiran",
   }),
   pax: z
     .preprocess(

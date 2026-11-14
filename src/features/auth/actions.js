@@ -21,7 +21,7 @@ export async function registerAction(payload) {
     if (!parsed.success) {
       return {
         success: false,
-        error: parsed.error.errors?.[0]?.message || "Data registrasi tidak valid.",
+        error: parsed.error.issues?.[0]?.message || "Data registrasi tidak valid.",
       };
     }
 
@@ -47,7 +47,7 @@ export async function requestPasswordResetAction(payload) {
     if (!parsed.success) {
       return {
         success: false,
-        error: parsed.error.errors?.[0]?.message || "Email tidak valid.",
+        error: parsed.error.issues?.[0]?.message || "Email tidak valid.",
       };
     }
 
@@ -73,7 +73,7 @@ export async function resetPasswordAction(payload) {
     if (!parsed.success) {
       return {
         success: false,
-        error: parsed.error.errors?.[0]?.message || "Data tidak valid.",
+        error: parsed.error.issues?.[0]?.message || "Data tidak valid.",
       };
     }
 

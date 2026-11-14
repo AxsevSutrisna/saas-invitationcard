@@ -68,9 +68,21 @@ const ABILITIES = {
     "reseller:access": true,
   },
 
-  // ADMIN terdefinisi di enum namun belum diberi kemampuan panel CMS.
-  // Panel admin saat ini khusus SUPER_ADMIN (lihat SUPER_ADMIN "*").
-  [ROLES.ADMIN]: {},
+  // ADMIN belum punya kemampuan panel CMS (panel saat ini khusus SUPER_ADMIN,
+  // lihat SUPER_ADMIN "*"). Namun ability-nya TIDAK boleh kosong: role kosong
+  // akan mengunci akun dari fitur dasarnya sendiri. Beri baseline setara USER
+  // (eksplisit, tanpa pewarisan) agar men-assign ADMIN tak mem-brick akun.
+  // Tambah ability admin-tier di sini saat panel-nya dibangun.
+  [ROLES.ADMIN]: {
+    "invitation:create": true,
+    "invitation:read": ownsResource,
+    "invitation:update": ownsResource,
+    "invitation:delete": ownsResource,
+    "guest:create": ownsResource,
+    "guest:read": ownsResource,
+    "guest:update": ownsGuest,
+    "guest:delete": ownsGuest,
+  },
 
   [ROLES.SUPER_ADMIN]: {
     "*": true,

@@ -75,6 +75,19 @@ export async function getInvitationsByUserId(userId) {
 }
 
 /**
+ * Menghitung jumlah undangan milik user. Dengan opsi `since`, hanya menghitung
+ * undangan yang dibuat pada/-setelah tanggal tersebut — dipakai untuk kuota
+ * PER-PERIODE langganan (periode berjalan sejak subscription.startDate).
+ * @param {string} userId
+ * @param {{ since?: Date }} [opts]
+ */
+export async function countInvitationsByUserId(userId, { since } = {}) {
+  return db.invitation.count({
+    where: { userId, ...(since ? { createdAt: { gte: since } } : {}) },
+  });
+}
+
+/**
  * Ringkasan undangan milik user (id + judul saja) — untuk dropdown/pemilih
  * pada halaman analytics, tanpa memuat relasi berat.
  */
