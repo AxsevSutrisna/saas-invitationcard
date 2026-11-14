@@ -93,19 +93,3 @@ export function TextAreaField({ inputClassName, ...props }) {
     </Field>
   );
 }
-
-/** SelectField — Field + <select> ber-gaya dashboard. Opsi via children. */
-export function SelectField({ inputClassName, children, ...props }) {
-  const { fieldProps, rest } = splitFieldProps(props);
-  return (
-    <Field {...fieldProps}>
-      <select
-        id={fieldProps.htmlFor}
-        className={cn(DASHBOARD_INPUT, "cursor-pointer", inputClassName)}
-        {...rest}
-      >
-        {children}
-      </select>
-    </Field>
-  );
-}

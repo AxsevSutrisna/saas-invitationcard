@@ -30,6 +30,15 @@ export async function createPublicRsvp(data) {
 export async function getRsvpsByInvitationId(invitationId) {
   return db.rSVP.findMany({
     where: { invitationId },
+    // Hanya kolom yang dipakai dinding ucapan publik (GuestWishes) + hitungan di
+    // heading. Jangan kirim invitationId/guestId/pax/updatedAt ke client.
+    select: {
+      id: true,
+      name: true,
+      attendance: true,
+      message: true,
+      createdAt: true,
+    },
     orderBy: { createdAt: "desc" },
   });
 }

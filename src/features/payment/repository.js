@@ -70,8 +70,10 @@ export async function findTransactionByOrderId(midtransOrderId) {
 export async function findTransactionsByUserId(userId) {
   return db.transaction.findMany({
     where: { userId },
+    // Riwayat hanya menampilkan nama paket — jangan tarik baris package penuh
+    // (harga, durasi, dsb) untuk tiap transaksi.
     include: {
-      package: true,
+      package: { select: { name: true } },
     },
     orderBy: {
       createdAt: "desc",

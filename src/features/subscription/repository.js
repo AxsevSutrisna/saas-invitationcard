@@ -41,7 +41,7 @@ export async function findResellerPackages() {
   });
 }
 
-export async function findActiveSubscriptionByUserId(userId) {
+export async function findActiveSubscriptionByUserId(userId, { includePackage = true } = {}) {
   return db.subscription.findFirst({
     where: {
       userId,
@@ -50,9 +50,9 @@ export async function findActiveSubscriptionByUserId(userId) {
         gt: new Date(),
       },
     },
-    include: {
-      package: true,
-    },
+    // Relasi `package` hanya diperlukan sebagian pemanggil (mis. halaman
+    // langganan). Jalur yang cuma butuh `packageId` melewatkan include ini.
+    ...(includePackage ? { include: { package: true } } : {}),
   });
 }
 

@@ -74,7 +74,9 @@ export async function getFeaturesForInvitation(invitation) {
 
   // Fallback undangan lama: turunkan dari langganan aktif pemilik (read-only).
   if (invitation.userId) {
-    const sub = await findActiveSubscriptionByUserId(invitation.userId);
+    // Hanya butuh packageId (fitur diambil via getPackageFeatureMap) → lewati
+    // eager-load relasi package.
+    const sub = await findActiveSubscriptionByUserId(invitation.userId, { includePackage: false });
     if (sub?.packageId) {
       return getPackageFeatureMap(sub.packageId);
     }
@@ -91,7 +93,9 @@ export async function getFeaturesForInvitation(invitation) {
  * @returns {Promise<{ map: Record<string, any>, subscription: object|null }>}
  */
 export async function getGrantableFeaturesForUser(userId) {
-  const sub = await findActiveSubscriptionByUserId(userId);
+  // `subscription` dipakai pemanggil hanya untuk kuota (startDate/quotaUsed/id/
+  // packageId/validUntil), bukan relasi package → lewati eager-load.
+  const sub = await findActiveSubscriptionByUserId(userId, { includePackage: false });
   if (sub?.packageId) {
     return { map: await getPackageFeatureMap(sub.packageId), subscription: sub };
   }

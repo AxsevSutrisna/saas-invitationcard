@@ -31,8 +31,10 @@ function SectionHeading({ title, subtitle, color = "#1E293B" }) {
 }
 
 // ════════════════════════════════════════════
-export function ModernMinimalistTheme({ invitation, rsvps, guestName, onRsvpSuccess, guest, isMuted, setIsMuted }) {
-  const cfg = getThemeConfig("modern-minimalist");
+export function ModernMinimalistTheme({ config, invitation, rsvps, guestName, onRsvpSuccess, guest, isMuted, setIsMuted }) {
+  // Pakai config yang dioper ThemeRegistry; getThemeConfig hanya fallback jaring
+  // pengaman bila komponen dirender tanpa prop.
+  const cfg = config ?? getThemeConfig("modern-minimalist");
   const DARK = cfg.accent; // #0F172A
 
   // Depth halus khas minimalis (bayangan tipis ber-tint navy, bukan emas).

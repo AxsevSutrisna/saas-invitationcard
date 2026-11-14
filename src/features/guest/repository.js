@@ -57,8 +57,10 @@ export async function countGuestsByInvitationId(invitationId) {
 export async function getGuestsByInvitationId(invitationId) {
   return db.guest.findMany({
     where: { invitationId },
+    // RSVP: hanya field yang dipakai tabel/stat/ekspor manajemen tamu
+    // (attendance, pax, message) — bukan baris RSVP penuh.
     include: {
-      rsvp: true,
+      rsvp: { select: { attendance: true, pax: true, message: true } },
     },
     orderBy: {
       createdAt: "desc",

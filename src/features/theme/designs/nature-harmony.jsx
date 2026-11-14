@@ -40,8 +40,10 @@ function SectionHeading({ title, subtitle, color = "#4A6B3D" }) {
 // ════════════════════════════════════════════
 //              MAIN COMPONENT
 // ════════════════════════════════════════════
-export function NatureHarmonyTheme({ invitation, rsvps, guestName, onRsvpSuccess, guest, isMuted, setIsMuted }) {
-  const cfg = getThemeConfig("nature-harmony");
+export function NatureHarmonyTheme({ config, invitation, rsvps, guestName, onRsvpSuccess, guest, isMuted, setIsMuted }) {
+  // Pakai config yang dioper ThemeRegistry; getThemeConfig hanya fallback jaring
+  // pengaman bila komponen dirender tanpa prop.
+  const cfg = config ?? getThemeConfig("nature-harmony");
   const FOREST = cfg.accent; // #4A6B3D
   const SAGE   = "#8FA980";
   const CREAM  = "#F7F5EE";

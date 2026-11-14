@@ -27,9 +27,12 @@ import {
  * @returns {Promise<{ allowed: boolean, used: number, limit: number }>}
  */
 async function checkGuestQuota(invitation, adding = 1) {
-  const map = await getFeaturesForInvitation(invitation);
+  // Dua baca independen → jalankan paralel.
+  const [map, used] = await Promise.all([
+    getFeaturesForInvitation(invitation),
+    countGuestsByInvitationId(invitation.id),
+  ]);
   const limit = getQuota(map, FEATURE_KEYS.MAX_GUESTS);
-  const used = await countGuestsByInvitationId(invitation.id);
   return { allowed: used + adding <= limit, used, limit };
 }
 
