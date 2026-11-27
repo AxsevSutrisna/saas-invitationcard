@@ -484,8 +484,6 @@ export function GuestManagementClient({ invitations, selectedInvitation, initial
     total: initialGuests.length,
     opened: initialGuests.filter(g => g.isOpened).length,
     attending: initialGuests.filter(g => g.rsvp?.attendance === "YES").length,
-    declined: initialGuests.filter(g => g.rsvp?.attendance === "NO").length,
-    tentative: initialGuests.filter(g => g.rsvp?.attendance === "MAYBE").length,
     noResponse: initialGuests.filter(g => !g.rsvp).length,
   };
 

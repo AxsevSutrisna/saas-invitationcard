@@ -7,19 +7,6 @@ import { putObject, buildUserObjectKey, buildThemeObjectKey } from "@/lib/r2";
  * ke WebP sebelum disimpan ke R2, dan URL yang dikembalikan menunjuk berkas .webp.
  */
 
-// Tipe input gambar yang diterima (akan dikonversi ke WebP).
-export const ACCEPTED_IMAGE_TYPES = [
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "image/avif",
-  "image/tiff",
-  "image/heic",
-  "image/heif",
-];
-
 // Batas ukuran input (sebelum konversi). Output WebP jauh lebih kecil.
 export const MAX_IMAGE_INPUT_BYTES = 10 * 1024 * 1024; // 10 MB
 

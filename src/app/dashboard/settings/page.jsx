@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { User, Mail, ShieldCheck, CalendarDays, KeyRound, LogIn } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { getUserProfile } from "@/features/profile/repository";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Surface } from "@/components/ui/Surface";
 import { Alert } from "@/components/ui/Alert";
@@ -49,18 +49,7 @@ export default async function SettingsPage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
-  const user = await db.user.findUnique({
-    where: { id: session.user.id },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      image: true,
-      role: true,
-      createdAt: true,
-      password: true,
-    },
-  });
+  const user = await getUserProfile(session.user.id);
   if (!user) redirect("/login");
 
   const hasPassword = Boolean(user.password);

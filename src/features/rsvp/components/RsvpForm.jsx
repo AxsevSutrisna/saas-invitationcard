@@ -3,23 +3,15 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { rsvpSchema } from "@/features/rsvp/schema";
 import { submitRsvpAction } from "@/features/rsvp/actions";
 import { Check, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/Alert";
 
-const clientRsvpSchema = z.object({
-  name: z.string().min(2, "Nama minimal 2 karakter").max(50, "Nama maksimal 50 karakter"),
-  attendance: z.enum(["YES", "NO", "MAYBE"], {
-    errorMap: () => ({ message: "Silakan pilih salah satu konfirmasi kehadiran" }),
-  }),
-  pax: z.preprocess(
-    (val) => parseInt(val, 10),
-    z.number().min(1, "Jumlah tamu minimal 1").max(10, "Jumlah tamu maksimal 10")
-  ).default(1),
-  message: z.string().max(500, "Ucapan maksimal 500 karakter").optional(),
-});
+// Turunkan dari skema server (satu sumber kebenaran) — buang field yang diisi
+// server/kode, bukan oleh form.
+const clientRsvpSchema = rsvpSchema.omit({ invitationId: true, guestId: true });
 
 export function RsvpForm({
   invitationId,

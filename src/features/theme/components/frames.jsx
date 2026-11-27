@@ -167,9 +167,10 @@ export function BlobFrame({ src, alt = "", className = "w-56 h-56", color = "#4A
 
 /**
  * Frame helper — pilih ornamen bingkai foto berdasarkan `kind`.
- * kind: "gold-wreath" | "floral" | "blue-leaf" | "geometric" | "blob".
- * Catatan: "blob" memiliki kontrak berbeda (BlobFrame memuat <img>/fallback sendiri),
- * jadi teruskan props BlobFrame (src/alt/className/color/fallbackText).
+ * kind: "gold-wreath" | "floral" | "blue-leaf" (dipakai TraditionalLayout).
+ * Tema modern & nature memakai GeometricFrame / BlobFrame secara LANGSUNG
+ * (bukan lewat helper ini — kontraknya berbeda, mis. BlobFrame memuat
+ * <img>/fallback sendiri).
  */
 export function Frame({ kind = "gold-wreath", ...props }) {
   switch (kind) {
@@ -177,10 +178,6 @@ export function Frame({ kind = "gold-wreath", ...props }) {
       return <FloralWreath {...props} />;
     case "blue-leaf":
       return <BlueLeafWreath {...props} />;
-    case "geometric":
-      return <GeometricFrame {...props} />;
-    case "blob":
-      return <BlobFrame {...props} />;
     case "gold-wreath":
     default:
       return <GoldWreath {...props} />;

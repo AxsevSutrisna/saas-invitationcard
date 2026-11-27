@@ -33,7 +33,6 @@ export default async function AdminPage() {
     musics,
     faqs,
     settings,
-    packages,
     allPackages,
     features,
   ] = await Promise.all([
@@ -71,8 +70,6 @@ export default async function AdminPage() {
       db.musicTemplate.findMany({ orderBy: { createdAt: "desc" } }),
       db.fAQ.findMany({ orderBy: { sortOrder: "asc" } }),
       db.systemSetting.findMany(),
-      // Paket aktif untuk dropdown upgrade manual pengguna.
-      db.package.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" } }),
       // Seluruh paket (termasuk nonaktif) + penugasan fitur + isi bundle untuk panel kelola paket.
       db.package.findMany({
         orderBy: { sortOrder: "asc" },
@@ -81,6 +78,10 @@ export default async function AdminPage() {
       // Katalog fitur untuk panel kelola paket & fitur.
       db.feature.findMany({ orderBy: { sortOrder: "asc" } }),
     ]);
+
+  // Paket aktif untuk dropdown upgrade manual = subset dari allPackages
+  // (hindari query kedua ke tabel package yang sama).
+  const packages = allPackages.filter((p) => p.isActive);
 
   // 3. Serialisasi Tanggal untuk Mencegah Next.js SSR Serialization Warnings
   const serializedUsers = serialize(users);

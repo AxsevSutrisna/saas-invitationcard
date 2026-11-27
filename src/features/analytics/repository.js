@@ -18,7 +18,9 @@ export async function createVisitorLog(data) {
 export async function getRsvpsWithGuestByInvitationId(invitationId) {
   return db.rSVP.findMany({
     where: { invitationId },
-    include: { guest: true },
+    // Hanya `name` tamu yang dipakai di AnalyticsClient — jangan tarik baris
+    // Guest penuh (whatsapp, uniqueCode, dst) per RSVP.
+    include: { guest: { select: { name: true } } },
     orderBy: { createdAt: "desc" },
   });
 }

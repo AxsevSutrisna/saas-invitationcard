@@ -6,15 +6,6 @@ import { db } from "@/lib/db";
  * Mengelola transaksi database PostgreSQL via Prisma ORM.
  */
 
-// Bentuk relasi undangan yang dipakai berulang di beberapa query
-const invitationRelations = {
-  theme: true,
-  events: true,
-  loveStories: true,
-  galleries: true,
-  gifts: true,
-};
-
 // Versi terurut (untuk tampilan publik)
 const invitationRelationsOrdered = {
   theme: true,
@@ -39,7 +30,8 @@ export async function createInvitation(userId, data) {
       isPublished,
       publishedAt: isPublished ? new Date() : null,
     },
-    include: invitationRelations,
+    // Pemanggil (createInvitationAction) hanya memakai id & slug.
+    select: { id: true, slug: true },
   });
 }
 
@@ -71,6 +63,19 @@ export async function getInvitationsByUserId(userId) {
       _count: { select: { rsvps: true, visitorLogs: true } },
     },
     orderBy: { createdAt: "desc" },
+  });
+}
+
+/**
+ * Menghitung jumlah undangan milik user. Dengan opsi `since`, hanya menghitung
+ * undangan yang dibuat pada/-setelah tanggal tersebut — dipakai untuk kuota
+ * PER-PERIODE langganan (periode berjalan sejak subscription.startDate).
+ * @param {string} userId
+ * @param {{ since?: Date }} [opts]
+ */
+export async function countInvitationsByUserId(userId, { since } = {}) {
+  return db.invitation.count({
+    where: { userId, ...(since ? { createdAt: { gte: since } } : {}) },
   });
 }
 
@@ -323,7 +328,8 @@ export async function updateInvitation(id, userId, data) {
     return tx.invitation.update({
       where: { id },
       data: { ...writeData, isPublished, publishedAt },
-      include: invitationRelations,
+      // Pemanggil (updateInvitationAction) hanya memakai id & slug.
+      select: { id: true, slug: true },
     });
   });
 }

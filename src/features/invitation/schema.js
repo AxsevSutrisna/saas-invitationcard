@@ -72,6 +72,7 @@ export const loveStoryItemSchema = z.object({
 
 export const galleryItemSchema = z.object({
   mediaUrl: z.string().min(1, "URL media wajib diisi"),
+  thumbnailUrl: z.string().optional(),
   type: z.enum(["PHOTO", "VIDEO"]).default("PHOTO"),
   caption: z.string().optional(),
 });

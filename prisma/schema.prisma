@@ -207,7 +207,7 @@ model Subscription {
   status     SubscriptionStatus @default(ACTIVE)
   startDate  DateTime           @default(now())
   validUntil DateTime
-  quotaUsed  Int                @default(0) // Jumlah undangan yang sudah dibuat
+  quotaUsed  Int                @default(0) // LEGACY: tidak lagi dipakai. Kuota per-periode kini dihitung dari jumlah undangan sejak startDate (lihat checkInvitationQuota). Kolom dipertahankan agar tak perlu migrasi destruktif.
   createdAt  DateTime           @default(now())
   updatedAt  DateTime           @updatedAt
 
@@ -231,7 +231,7 @@ model Transaction {
 
   // Identitas pembayaran
   midtransOrderId       String  @unique // Order ID sisi merchant (ref utama)
-  midtransToken         String? // Snap token
+  midtransToken         String? // (legacy) token Snap — tak dipakai di alur Core API; kolom dibiarkan agar tak perlu migrasi destruktif
   midtransTransactionId String? @unique // transaction_id dari Midtrans (untuk rekonsiliasi)
   paymentType           String? // gopay | bank_transfer | qris | credit_card | ...
   paymentUrl            String?

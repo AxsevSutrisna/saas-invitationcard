@@ -11,7 +11,6 @@ export async function createTransaction({
   amount,
   quantity = 1,
   midtransOrderId,
-  midtransToken = null,
   paymentType = null,
   paymentUrl = null,
   paymentMeta = null,
@@ -25,7 +24,6 @@ export async function createTransaction({
       amount,
       quantity,
       midtransOrderId,
-      midtransToken,
       paymentUrl,
       status,
       ...(paymentType ? { paymentType } : {}),
@@ -40,9 +38,9 @@ export async function createTransaction({
  * ganda saat webhook & polling status berjalan bersamaan.
  * @returns {Promise<number>} 1 bila berhasil mengklaim, 0 bila sudah diproses pihak lain
  */
-export async function claimTransactionTransition(orderId, fromStatus, toStatus, meta = {}) {
+export async function claimTransactionTransition(orderId, fromStatus, toStatus, meta = {}, client = db) {
   const { paidAt = null, midtransTransactionId, paymentType } = meta;
-  const result = await db.transaction.updateMany({
+  const result = await client.transaction.updateMany({
     where: { midtransOrderId: orderId, status: fromStatus },
     data: {
       status: toStatus,
@@ -72,8 +70,10 @@ export async function findTransactionByOrderId(midtransOrderId) {
 export async function findTransactionsByUserId(userId) {
   return db.transaction.findMany({
     where: { userId },
+    // Riwayat hanya menampilkan nama paket — jangan tarik baris package penuh
+    // (harga, durasi, dsb) untuk tiap transaksi.
     include: {
-      package: true,
+      package: { select: { name: true } },
     },
     orderBy: {
       createdAt: "desc",

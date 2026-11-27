@@ -13,6 +13,7 @@ import {
   Gift,
   Store,
   Crown,
+  ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -43,7 +44,7 @@ function periodText(pkg) {
 
 const KIND_TAG = { ADDON: "Add-on", BUNDLE: "Paket Hemat", RESELLER: "Vendor" };
 
-export function SubscriptionClient({ activeSubscription, packages, transactions }) {
+export function SubscriptionClient({ activeSubscription, packages, transactions, invitationsUsed = 0 }) {
   const router = useRouter();
   const [navigatingId, setNavigatingId] = useState(null);
 
@@ -57,7 +58,9 @@ export function SubscriptionClient({ activeSubscription, packages, transactions 
   const activePackage = activeSubscription?.package;
   const isPremiumActive = Boolean(activeSubscription && activePackage && activePackage.price > 0);
 
-  const quotaUsed = activeSubscription ? activeSubscription.quotaUsed : 0;
+  // Pemakaian kuota periode berjalan (dihitung dari jumlah undangan oleh server),
+  // konsisten dengan penegakan di checkInvitationQuota.
+  const quotaUsed = invitationsUsed;
   const quotaMax = isPremiumActive ? activePackage.maxInvitations : 1;
   const quotaUnlimited = isPremiumActive && (!quotaMax || quotaMax <= 0);
   const quotaPct =
@@ -68,9 +71,9 @@ export function SubscriptionClient({ activeSubscription, packages, transactions 
   // --- Kelompokkan paket per jenis ------------------------------------------
   const resellers = packages.filter((p) => p.saleType === "RESELLER");
   const plans = packages.filter((p) => p.kind === "PLAN" && p.saleType !== "RESELLER");
-  const extras = packages.filter(
-    (p) => (p.kind === "ADDON" || p.kind === "BUNDLE") && p.saleType !== "RESELLER"
-  );
+  // Add-on & bundel sengaja TIDAK dijual di level akun di halaman ini. Keduanya
+  // bersifat per-undangan (dibeli lewat "Upgrade undangan ini" di dashboard);
+  // pembelian level-akun bisa menggusur langganan PLAN aktif. Lihat core-actions.js.
 
   const isCurrent = (pkg) =>
     (isPremiumActive && activePackage.id === pkg.id) ||
@@ -341,28 +344,23 @@ export function SubscriptionClient({ activeSubscription, packages, transactions 
         </section>
       )}
 
-      {/* 3. Add-on & Paket Hemat (ADDON/BUNDLE) */}
-      {extras.length > 0 && (
-        <section aria-labelledby="extras-title">
-          <div className="mb-5">
-            <h2
-              id="extras-title"
-              className="flex items-center gap-2 font-heading text-lg font-bold text-foreground"
-            >
-              <Gift className="h-5 w-5 text-gold-400" aria-hidden="true" />
-              <span>Add-on &amp; Paket Hemat</span>
+      {/* 3. Add-on & Paket Hemat → dibeli PER-UNDANGAN (bukan di level akun),
+          agar pembelian add-on tidak menggusur langganan PLAN aktif. */}
+      <Surface as="section" aria-labelledby="extras-title" className="border-dashed">
+        <div className="flex items-start gap-3">
+          <Gift className="mt-0.5 h-5 w-5 shrink-0 text-gold-400" aria-hidden="true" />
+          <div>
+            <h2 id="extras-title" className="font-heading text-sm font-bold text-foreground">
+              Add-on &amp; Paket Hemat
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Lengkapi paket Anda dengan fitur tambahan atau bundel yang lebih hemat.
+              Add-on (mis. Domain Kustom) dan paket bundel dibeli langsung pada undangan
+              tertentu — bukan pada akun. Buka dashboard, pilih undangan, lalu tekan{" "}
+              <span className="font-medium text-foreground">&quot;Upgrade undangan ini&quot;</span>.
             </p>
           </div>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 items-stretch">
-            {extras.map((pkg) => (
-              <CompactCard key={pkg.id} pkg={pkg} />
-            ))}
-          </div>
-        </section>
-      )}
+        </div>
+      </Surface>
 
       {/* 4. Paket Vendor / Reseller (RESELLER) */}
       {resellers.length > 0 && (
@@ -414,26 +412,53 @@ export function SubscriptionClient({ activeSubscription, packages, transactions 
                   <th scope="col" className="px-4 py-3 font-semibold">Nominal</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Tanggal Transaksi</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Status</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    <span className="sr-only">Aksi</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {transactions.map((trx) => (
-                  <tr key={trx.id} className="border-b border-border/40 hover:bg-gold-400/5">
-                    <td className="px-4 py-3.5 font-mono font-medium text-foreground">
-                      {trx.midtransOrderId}
-                    </td>
-                    <td className="px-4 py-3.5 text-foreground">{trx.package.name}</td>
-                    <td className="px-4 py-3.5 font-medium text-foreground">
-                      {formatRupiah(trx.amount)}
-                    </td>
-                    <td className="px-4 py-3.5 text-muted-foreground">
-                      {formatDateTime(trx.createdAt)}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <StatusBadge status={trx.status} />
-                    </td>
-                  </tr>
-                ))}
+                {transactions.map((trx) => {
+                  const openDetail = () =>
+                    router.push(ROUTES.PAYMENT_ORDER(trx.midtransOrderId));
+                  const actionLabel = trx.status === "PENDING" ? "Lanjutkan" : "Lihat";
+                  return (
+                    <tr
+                      key={trx.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${actionLabel} detail pembayaran ${trx.midtransOrderId}`}
+                      onClick={openDetail}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          openDetail();
+                        }
+                      }}
+                      className="group cursor-pointer border-b border-border/40 transition-colors hover:bg-gold-400/5 focus:bg-gold-400/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-400/40"
+                    >
+                      <td className="px-4 py-3.5 font-mono font-medium text-foreground">
+                        {trx.midtransOrderId}
+                      </td>
+                      <td className="px-4 py-3.5 text-foreground">{trx.package.name}</td>
+                      <td className="px-4 py-3.5 font-medium text-foreground">
+                        {formatRupiah(trx.amount)}
+                      </td>
+                      <td className="px-4 py-3.5 text-muted-foreground">
+                        {formatDateTime(trx.createdAt)}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <StatusBadge status={trx.status} />
+                      </td>
+                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors group-hover:text-gold-600 dark:group-hover:text-gold-300">
+                          {actionLabel}
+                          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

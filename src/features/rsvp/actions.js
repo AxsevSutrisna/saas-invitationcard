@@ -35,7 +35,7 @@ export async function submitRsvpAction(payload) {
     console.error("Error submitRsvpAction:", error);
     return {
       success: false,
-      error: error.errors?.[0]?.message || error.message || "Gagal mengirim konfirmasi RSVP.",
+      error: error.issues?.[0]?.message || error.message || "Gagal mengirim konfirmasi RSVP.",
     };
   }
 }

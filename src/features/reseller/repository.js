@@ -48,8 +48,8 @@ export async function getCreditSummaryByAgency(agencyUserId) {
 }
 
 /** Buat batch kredit baru (dipanggil webhook saat pembayaran reseller sukses). */
-export async function createResellerCredit({ agencyUserId, packageId, quantityTotal, transactionId }) {
-  return db.resellerCredit.create({
+export async function createResellerCredit({ agencyUserId, packageId, quantityTotal, transactionId }, client = db) {
+  return client.resellerCredit.create({
     data: {
       agencyUserId,
       packageId,

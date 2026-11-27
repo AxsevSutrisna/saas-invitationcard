@@ -6,7 +6,7 @@ import { z } from "zod";
  */
 export const updateProfileSchema = z.object({
   name: z
-    .string({ required_error: "Nama wajib diisi." })
+    .string({ error:"Nama wajib diisi." })
     .trim()
     .min(2, "Nama minimal 2 karakter.")
     .max(80, "Nama maksimal 80 karakter."),
@@ -15,10 +15,10 @@ export const updateProfileSchema = z.object({
 export const changePasswordSchema = z
   .object({
     currentPassword: z
-      .string({ required_error: "Kata sandi saat ini wajib diisi." })
+      .string({ error:"Kata sandi saat ini wajib diisi." })
       .min(1, "Kata sandi saat ini wajib diisi."),
     newPassword: z
-      .string({ required_error: "Kata sandi baru wajib diisi." })
+      .string({ error:"Kata sandi baru wajib diisi." })
       .min(8, "Kata sandi baru minimal 8 karakter."),
   })
   .refine((d) => d.newPassword !== d.currentPassword, {

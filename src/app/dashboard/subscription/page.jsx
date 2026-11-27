@@ -5,6 +5,7 @@ import {
   findAllActivePackages,
 } from "@/features/subscription/repository";
 import { findTransactionsByUserId } from "@/features/payment/repository";
+import { countInvitationsByUserId } from "@/features/invitation/repository";
 import { SubscriptionClient } from "@/features/subscription/components/SubscriptionClient";
 import { ROUTES } from "@/constants/routes";
 import { serialize } from "@/lib/utils";
@@ -31,6 +32,14 @@ export default async function SubscriptionPage() {
     findTransactionsByUserId(session.user.id),
   ]);
 
+  // 2b. Pemakaian kuota PERIODE BERJALAN — dihitung dari jumlah undangan yang
+  // dibuat sejak awal periode langganan (atau total akun bila tanpa langganan),
+  // konsisten dengan penegakan di checkInvitationQuota.
+  const invitationsUsed = await countInvitationsByUserId(
+    session.user.id,
+    activeSubscription ? { since: activeSubscription.startDate } : {}
+  );
+
   // 3. Serialisasi Data untuk Mencegah Next.js SSR Serialization Warnings (karena properti Date)
   const serializedSubscription = activeSubscription ? serialize(activeSubscription) : null;
   const serializedPackages = serialize(packages);
@@ -41,6 +50,7 @@ export default async function SubscriptionPage() {
       activeSubscription={serializedSubscription}
       packages={serializedPackages}
       transactions={serializedTransactions}
+      invitationsUsed={invitationsUsed}
     />
   );
 }

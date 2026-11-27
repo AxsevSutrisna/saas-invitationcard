@@ -45,13 +45,22 @@ export async function createGuestsBulk(invitationId, guestsList) {
 }
 
 /**
+ * Hitung jumlah tamu sebuah undangan (untuk penegakan kuota MAX_GUESTS).
+ */
+export async function countGuestsByInvitationId(invitationId) {
+  return db.guest.count({ where: { invitationId } });
+}
+
+/**
  * Get all guests for an invitation, including their RSVP status
  */
 export async function getGuestsByInvitationId(invitationId) {
   return db.guest.findMany({
     where: { invitationId },
+    // RSVP: hanya field yang dipakai tabel/stat/ekspor manajemen tamu
+    // (attendance, pax, message) — bukan baris RSVP penuh.
     include: {
-      rsvp: true,
+      rsvp: { select: { attendance: true, pax: true, message: true } },
     },
     orderBy: {
       createdAt: "desc",

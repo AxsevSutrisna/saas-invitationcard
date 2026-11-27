@@ -10,13 +10,36 @@ import {
   trackGuestOpen,
   getGuestByCode,
   getGuestWithOwner,
+  countGuestsByInvitationId,
 } from "@/features/guest/repository";
 import { getInvitationOwner } from "@/features/invitation/repository";
+import { getFeaturesForInvitation } from "@/features/entitlement/service";
+import { getQuota } from "@/features/entitlement/featureMap";
+import { FEATURE_KEYS } from "@/features/entitlement/constants";
 import {
   guestSchema,
   updateGuestSchema,
   bulkGuestSchema,
 } from "@/features/guest/schema";
+
+/**
+ * Cek sisa kuota tamu sebuah undangan (MAX_GUESTS pada peta fitur efektifnya).
+ * @returns {Promise<{ allowed: boolean, used: number, limit: number }>}
+ */
+async function checkGuestQuota(invitation, adding = 1) {
+  // Dua baca independen → jalankan paralel.
+  const [map, used] = await Promise.all([
+    getFeaturesForInvitation(invitation),
+    countGuestsByInvitationId(invitation.id),
+  ]);
+  const limit = getQuota(map, FEATURE_KEYS.MAX_GUESTS);
+  return { allowed: used + adding <= limit, used, limit };
+}
+
+/** Label kuota tamu untuk pesan error (∞ bila tak terbatas). */
+function guestLimitLabel(limit) {
+  return limit === Infinity ? "∞" : limit;
+}
 
 /**
  * Action: Create a single guest
@@ -29,6 +52,18 @@ export async function createGuestAction(payload) {
     const invitation = await getInvitationOwner(validatedData.invitationId);
     await authorize("guest:create", invitation);
 
+    // Penegakan kuota tamu (MAX_GUESTS) sesuai hak akses undangan.
+    const quota = await checkGuestQuota(
+      { id: validatedData.invitationId, userId: invitation.userId },
+      1
+    );
+    if (!quota.allowed) {
+      return {
+        success: false,
+        error: `Kuota tamu undangan ini sudah penuh (${quota.used}/${guestLimitLabel(quota.limit)}). Upgrade paket untuk menambah tamu.`,
+      };
+    }
+
     const newGuest = await createGuest(validatedData);
 
     revalidatePath("/dashboard/guests");
@@ -37,7 +72,7 @@ export async function createGuestAction(payload) {
     console.error("Error createGuestAction:", error);
     return {
       success: false,
-      error: error.errors?.[0]?.message || error.message || "Gagal menambah tamu.",
+      error: error.issues?.[0]?.message || error.message || "Gagal menambah tamu.",
     };
   }
 }
@@ -63,6 +98,19 @@ export async function createGuestsBulkAction(payload) {
       return { success: false, error: "Tidak ada Tamu Undangan yang valid." };
     }
 
+    // Penegakan kuota tamu (MAX_GUESTS) untuk seluruh batch sekaligus.
+    const quota = await checkGuestQuota(
+      { id: invitationId, userId: invitation.userId },
+      lines.length
+    );
+    if (!quota.allowed) {
+      const sisa = quota.limit === Infinity ? "∞" : Math.max(0, quota.limit - quota.used);
+      return {
+        success: false,
+        error: `Melebihi kuota tamu undangan ini (${quota.used}/${guestLimitLabel(quota.limit)}). Sisa slot: ${sisa}, sedang menambah ${lines.length}. Upgrade paket untuk menambah lebih banyak.`,
+      };
+    }
+
     const guestsList = lines.map((line) => {
       const parts = line.split(",");
       if (parts.length > 1) {
@@ -85,7 +133,7 @@ export async function createGuestsBulkAction(payload) {
     console.error("Error createGuestsBulkAction:", error);
     return {
       success: false,
-      error: error.errors?.[0]?.message || error.message || "Gagal menambah tamu massal.",
+      error: error.issues?.[0]?.message || error.message || "Gagal menambah tamu massal.",
     };
   }
 }
@@ -109,7 +157,7 @@ export async function updateGuestAction(guestId, payload) {
     console.error("Error updateGuestAction:", error);
     return {
       success: false,
-      error: error.errors?.[0]?.message || error.message || "Gagal memperbarui data tamu.",
+      error: error.issues?.[0]?.message || error.message || "Gagal memperbarui data tamu.",
     };
   }
 }

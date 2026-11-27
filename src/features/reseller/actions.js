@@ -34,13 +34,16 @@ export async function allocateResellerCreditAction({ invitationId, packageId }) 
       return { success: false, error: "Undangan tidak ditemukan atau bukan milik Anda." };
     }
 
-    const batch = await findAvailableCreditBatch(user.id, packageId);
+    // Dua baca independen (sisa kredit + paket) → jalankan paralel setelah cek
+    // kepemilikan. Validasi tetap berurutan agar pesan error konsisten.
+    const [batch, pkg] = await Promise.all([
+      findAvailableCreditBatch(user.id, packageId),
+      findPackageWithFeatures(packageId),
+    ]);
     if (!batch) {
       return { success: false, error: "Kredit untuk paket ini sudah habis. Silakan beli kredit terlebih dahulu." };
     }
-
-    // Baca paket SEKALI → derivasi snapshot fitur (bundle-aware) + masa aktif.
-    const pkg = await findPackageWithFeatures(packageId);
+    // Paket dipakai untuk derivasi snapshot fitur (bundle-aware) + masa aktif.
     if (!pkg) {
       return { success: false, error: "Paket tidak ditemukan." };
     }

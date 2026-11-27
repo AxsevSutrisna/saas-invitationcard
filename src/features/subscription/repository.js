@@ -41,7 +41,7 @@ export async function findResellerPackages() {
   });
 }
 
-export async function findActiveSubscriptionByUserId(userId) {
+export async function findActiveSubscriptionByUserId(userId, { includePackage = true } = {}) {
   return db.subscription.findFirst({
     where: {
       userId,
@@ -50,18 +50,18 @@ export async function findActiveSubscriptionByUserId(userId) {
         gt: new Date(),
       },
     },
-    include: {
-      package: true,
-    },
+    // Relasi `package` hanya diperlukan sebagian pemanggil (mis. halaman
+    // langganan). Jalur yang cuma butuh `packageId` melewatkan include ini.
+    ...(includePackage ? { include: { package: true } } : {}),
   });
 }
 
-export async function upsertActiveSubscription({ userId, packageId, durationDays }) {
+export async function upsertActiveSubscription({ userId, packageId, durationDays }, client = db) {
   const now = new Date();
   const validUntil = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
 
   // Cari jika ada langganan aktif saat ini
-  const activeSub = await db.subscription.findFirst({
+  const activeSub = await client.subscription.findFirst({
     where: {
       userId,
       status: "ACTIVE",
@@ -71,15 +71,17 @@ export async function upsertActiveSubscription({ userId, packageId, durationDays
 
   if (activeSub) {
     if (activeSub.packageId === packageId) {
-      // Jika paket sama, perpanjang masa aktifnya
+      // Paket sama = PERPANJANGAN → PERIODE BARU. Perpanjang masa aktif DAN reset
+      // awal periode (startDate=now) agar kuota per-periode — yang dihitung dari
+      // undangan sejak startDate — kembali penuh untuk periode berikutnya.
       const newValidUntil = new Date(activeSub.validUntil.getTime() + durationDays * 24 * 60 * 60 * 1000);
-      return db.subscription.update({
+      return client.subscription.update({
         where: { id: activeSub.id },
-        data: { validUntil: newValidUntil },
+        data: { validUntil: newValidUntil, startDate: now },
       });
     } else {
       // Jika paket berbeda (upgrade/migrasi), nonaktifkan langganan lama
-      await db.subscription.update({
+      await client.subscription.update({
         where: { id: activeSub.id },
         data: { status: "EXPIRED" },
       });
@@ -87,7 +89,7 @@ export async function upsertActiveSubscription({ userId, packageId, durationDays
   }
 
   // Buat langganan baru yang aktif
-  return db.subscription.create({
+  return client.subscription.create({
     data: {
       userId,
       packageId,
@@ -100,25 +102,13 @@ export async function upsertActiveSubscription({ userId, packageId, durationDays
 }
 
 /**
- * Menaikkan penghitung kuota terpakai (quotaUsed) sebuah langganan sebanyak 1.
- * Dipanggil saat sebuah undangan dibuat di bawah langganan tersebut.
- * @param {string} subscriptionId
- */
-export async function incrementSubscriptionQuota(subscriptionId) {
-  return db.subscription.update({
-    where: { id: subscriptionId },
-    data: { quotaUsed: { increment: 1 } },
-  });
-}
-
-/**
  * Mencabut (membatalkan) langganan aktif milik user untuk paket tertentu.
  * Dipakai saat transaksi di-refund/chargeback. Aman/no-op bila tidak ada
  * langganan aktif yang cocok.
  * @returns {Promise<number>} jumlah langganan yang dibatalkan
  */
-export async function revokeActiveSubscription({ userId, packageId }) {
-  const result = await db.subscription.updateMany({
+export async function revokeActiveSubscription({ userId, packageId }, client = db) {
+  const result = await client.subscription.updateMany({
     where: {
       userId,
       packageId,
