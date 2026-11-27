@@ -1,0 +1,71 @@
+# render.yaml — Blueprint Render untuk IKARA (Next.js 16 + Prisma + sharp, runtime Node).
+#
+# Cara pakai:
+#   Render Dashboard → New → Blueprint → connect repo ini → pilih branch `production`.
+#   Render membaca file ini lalu meminta Anda mengisi env var bertanda "sync: false".
+#
+# PENTING sebelum deploy pertama:
+#   1. Isi DATABASE_URL = connection string POOLED branch Neon `staging`.
+#   2. Jalankan `npm run db:provision` menunjuk DB itu SEKALI (schema + seed) sebelum/
+#      tepat setelah service dibuat — agar build/landing-page tak gagal query tabel kosong.
+#   3. JANGAN menaruh `db push`/seed di build command: destruktif & me-reset password admin.
+#   4. NEXT_PUBLIC_APP_URL dibaca saat BUILD (di-inline). Isi dengan URL service, mis.
+#      https://ikara.onrender.com. Bila URL final baru diketahui setelah deploy pertama,
+#      perbarui nilainya lalu deploy ulang sekali.
+
+services:
+  - type: web
+    name: ikara
+    runtime: node
+    region: singapore            # dekat pengguna Indonesia; samakan dengan region Neon
+    plan: free                   # staging gratis (auto-sleep 15 mnt idle). Naikkan ke "starter" saat go-live.
+    branch: production           # Render deploy dari branch ini
+    autoDeploy: true             # push ke `production` → deploy otomatis
+    buildCommand: npm install && npm run build   # `postinstall` menjalankan `prisma generate`
+    startCommand: npm start                       # `next start` (menghormati env PORT dari Render)
+    envVars:
+      # --- Non-rahasia / otomatis (aman tersimpan di repo) ---
+      - key: NODE_VERSION
+        value: "20"
+      - key: AUTH_SECRET
+        generateValue: true      # Render buat nilai acak kuat sekali, lalu dipertahankan
+      - key: AUTH_TRUST_HOST
+        value: "true"            # WAJIB "true" di host non-Vercel
+      - key: MIDTRANS_IS_PRODUCTION
+        value: "false"           # STAGING = sandbox. Ganti "true" + key produksi saat go-live.
+
+      # --- WAJIB diisi di dashboard (tidak tersimpan di repo) ---
+      - key: DATABASE_URL
+        sync: false              # string POOLED branch Neon `staging`
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false              # mis. https://ikara.onrender.com (dibaca saat build)
+      - key: MIDTRANS_SERVER_KEY
+        sync: false              # key SANDBOX (SB-Mid-server-...) untuk staging
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_PUBLIC_DOMAIN
+        sync: false
+
+      # --- WAJIB agar reset password berfungsi ---
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false              # domain terverifikasi; untuk staging boleh onboarding@resend.dev (kirim ke diri sendiri)
+
+      # --- Opsional (isi bila dipakai) ---
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: SUPER_ADMIN_EMAIL
+        sync: false
+      - key: SUPER_ADMIN_PASSWORD
+        sync: false
+      - key: SUPER_ADMIN_NAME
+        sync: false
