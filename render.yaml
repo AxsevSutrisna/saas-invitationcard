@@ -39,6 +39,8 @@ services:
         sync: false              # string POOLED branch Neon `staging`
       - key: NEXT_PUBLIC_APP_URL
         sync: false              # mis. https://ikara.onrender.com (dibaca saat build)
+      - key: AUTH_URL
+        sync: false              # URL publik PENUH utk NextAuth (callback OAuth), mis. https://ikara-jcc7.onrender.com — samakan dengan NEXT_PUBLIC_APP_URL
       - key: MIDTRANS_SERVER_KEY
         sync: false              # key SANDBOX (SB-Mid-server-...) untuk staging
       - key: R2_ACCOUNT_ID
